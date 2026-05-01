@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3-Coloring Interactive Tool</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --c1: #ef4444;
+      --c2: #22c55e;
+      --c3: #3b82f6;
+      --extra: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #020617, var(--bg));
+      color: var(--text);
+    }
+
+    header {
+      padding: 24px;
+      text-align: center;
+      border-bottom: 1px solid #334155;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    header h1 { margin: 0 0 8px; color: var(--accent); }
+    header p { margin: 0; color: var(--muted); }
+
+    .container {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .panel {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    h2, h3 { margin-top: 0; color: #f8fafc; }
+    label { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 14px; }
+
+    select, textarea, input[type="range"], button {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #020617;
+      color: var(--text);
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    textarea { min-height: 115px; resize: vertical; }
+
+    button {
+      cursor: pointer;
+      margin-top: 8px;
+      background: #0f172a;
+      transition: 0.2s;
+    }
+
+    button:hover { background: #1e293b; transform: translateY(-1px); }
+    .primary { background: #0369a1; border-color: #0284c7; }
+    .primary:hover { background: #0284c7; }
+    .danger { background: #7f1d1d; border-color: #ef4444; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 18px;
+    }
+
+    svg {
+      width: 100%;
+      height: 430px;
+      background: radial-gradient(circle at center, #1e293b, #020617);
+      border-radius: 16px;
+      border: 1px solid #334155;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      background: #020617;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent);
+      color: var(--text);
+    }
+
+    pre {
+      background: #020617;
+      border-radius: 12px;
+      padding: 12px;
+      overflow-x: auto;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .highlight { color: #fbbf24; font-weight: bold; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat strong { display: block; color: var(--accent); font-size: 22px; }
+    .stat small { color: var(--muted); }
+
+    details {
+      margin-top: 14px;
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    summary { cursor: pointer; color: var(--accent); font-weight: bold; }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .mini-card {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 220px;
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 1000px) {
+      .container, .main-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>3-Coloring Interactive Tool</h1>
+    <p>NP-Completeness proof, greedy coloring, backtracking exact solver, and comparison mode</p>
+  </header>
+
+  <div class="container">
+    <aside class="panel">
+      <h2>Controls</h2>
+
+      <label>Preset graph</label>
+      <select id="preset">
+        <option value="triangle">Triangle (3-colorable)</option>
+        <option value="cycle">Odd Cycle</option>
+        <option value="k4">K4 (not 3-colorable)</option>
+        <option value="ordering">Greedy Ordering Example</option>
+      </select>
+
+      <label>Custom edges</label>
+      <textarea id="customInput">A-B
+B-C
+C-A</textarea>
+      <small style="color: var(--muted);">Write one edge per line, like A-B.</small>
+
+      <label>Algorithm</label>
+      <select id="algorithm">
+        <option value="greedy">Greedy Coloring</option>
+        <option value="backtracking">Backtracking Exact Solver</option>
+      </select>
+
+      <label>Speed</label>
+      <input id="speed" type="range" min="150" max="1500" value="700" />
+
+      <button class="primary" onclick="buildSteps()">Build Steps</button>
+      <div class="btn-row">
+        <button onclick="nextStep()">Step</button>
+        <button onclick="play()">Play</button>
+      </div>
+      <div class="btn-row">
+        <button onclick="pause()">Pause</button>
+        <button class="danger" onclick="resetAll()">Reset</button>
+      </div>
+
+      <div class="status" id="status">Status: Choose a graph and click Build Steps.</div>
+
+      <div class="status" id="presetInfo">
+        <b>Preset Explanation:</b> Triangle is a simple 3-colorable graph where all three vertices are connected, so it needs exactly 3 colors.
+      </div>
+
+      <div class="stats">
+        <div class="stat"><strong id="stepCounter">0</strong><small>Step</small></div>
+        <div class="stat"><strong id="operationCounter">0</strong><small>Operations</small></div>
+        <div class="stat"><strong id="greedyColors">-</strong><small>Greedy colors</small></div>
+        <div class="stat"><strong id="optimalColors">-</strong><small>Optimal colors</small></div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="main-grid">
+        <section class="panel">
+          <h2>Visualization</h2>
+          <svg id="graphSvg"></svg>
+          <div class="legend">
+            <span><span class="dot" style="background: var(--c1)"></span>Color 1</span>
+            <span><span class="dot" style="background: var(--c2)"></span>Color 2</span>
+            <span><span class="dot" style="background: var(--c3)"></span>Color 3</span>
+            <span><span class="dot" style="background: var(--extra)"></span>Extra greedy color</span>
+          </div>
+
+          <div class="comparison">
+            <div class="mini-card">
+              <h3>Greedy Result</h3>
+              <p id="greedyResult">Not calculated yet.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Exact Result</h3>
+              <p id="exactResult">Not calculated yet.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Pseudocode</h2>
+          <pre id="pseudocode">Click Build Steps to show pseudocode.</pre>
+
+          <h3>Step Explanation</h3>
+          <div class="status" id="explanation">No step selected yet.</div>
+
+          <h3>Growth Curve</h3>
+          <canvas id="growthChart" width="500" height="240"></canvas>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-top:18px;">
+        <details>
+          <summary>Overview</summary>
+          <p>Graph 3-Coloring asks whether every vertex in an undirected graph can be colored using at most 3 colors, so that no two connected vertices share the same color.</p>
+          <p>This tool shows two approaches: greedy coloring as a fast heuristic, and backtracking as an exact exponential-time solver.</p>
+        </details>
+
+        <details>
+          <summary>Worked Example</summary>
+          <p>For a triangle graph A-B, B-C, C-A, each vertex touches the other two. Therefore, the three vertices need three different colors. The graph is 3-colorable.</p>
+        </details>
+
+        <details>
+          <summary>NP-Completeness Proof Structure</summary>
+          <h3>1. 3-Coloring is in NP</h3>
+          <p>A certificate is a proposed coloring of every vertex. A verifier checks each edge and confirms that its two endpoints have different colors. This takes polynomial time because every edge is checked once.</p>
+
+          <h3>2. Reduction from 3-SAT</h3>
+          <p>To prove NP-hardness, we reduce 3-SAT to 3-Coloring. The construction uses a truth-setting triangle with True, False, and Base vertices. Each variable has a vertex for the variable and another for its negation. Clause gadgets force at least one literal in every clause to be true.</p>
+
+          <h3>3. Correctness</h3>
+          <p>Forward direction: if the 3-SAT formula is satisfiable, then the graph can be colored consistently using the truth assignment.</p>
+          <p>Backward direction: if the graph is 3-colorable, then the colors of the literal vertices define a satisfying truth assignment for the formula.</p>
+
+          <h3>4. Polynomial Time</h3>
+          <p>The graph creates only a constant number of vertices and edges for each variable and clause, so the construction is polynomial.</p>
+        </details>
+
+        <details>
+          <summary>Key Concepts</summary>
+          <p><b>Greedy:</b> colors vertices one by one using the smallest possible color. It is fast, but the result depends on vertex ordering.</p>
+          <p><b>Backtracking:</b> tries colors recursively and reverses choices that create conflicts. It is exact, but exponential in the worst case.</p>
+          <p><b>Why greedy can fail:</b> a graph may be 3-colorable, but a bad vertex order can make greedy use more than 3 colors.</p>
+        </details>
+
+        <details>
+          <summary>Complexity Analysis and Derivation</summary>
+          <h3>Greedy Coloring Complexity</h3>
+          <p>The greedy algorithm visits every vertex once. For each vertex, it checks the colors of its neighbors. Across the whole graph, the total neighbor checks are proportional to the number of edges. Therefore, the time complexity is <b>O(V + E)</b>, where V is the number of vertices and E is the number of edges.</p>
+          <p>The space complexity is <b>O(V)</b> because the algorithm stores one color value for each vertex.</p>
+
+          <h3>Backtracking Exact Solver Complexity</h3>
+          <p>The exact solver tries up to 3 possible colors for each vertex. In the worst case, this creates at most 3 × 3 × ... × 3 choices for V vertices, so the time complexity is <b>O(3^V)</b>.</p>
+          <p>The space complexity is <b>O(V)</b> for the recursion stack and the color assignment array.</p>
+
+          <h3>Why This Matters</h3>
+          <p>Greedy is much faster but not guaranteed to be optimal. Backtracking is slower but guarantees the correct answer. This matches the idea that 3-Coloring is NP-complete: exact solving becomes expensive as the graph grows.</p>
+        </details>
+
+        <details>
+          <summary>Correctness Argument</summary>
+          <h3>Greedy Correctness for a Produced Coloring</h3>
+          <p>When greedy assigns a color to a vertex, it chooses a color not used by any already-colored neighbor. Therefore, every greedy step preserves the rule that connected vertices should not share the same color. However, greedy is not guaranteed to use the minimum number of colors because it does not look ahead.</p>
+
+          <h3>Backtracking Correctness</h3>
+          <p>Backtracking tries every valid assignment of colors 1, 2, and 3. If a color creates a conflict, it is rejected. If all vertices are colored, the algorithm has found a valid 3-coloring. If all possibilities are tried and rejected, then no valid 3-coloring exists.</p>
+
+          <h3>Optimality Explanation</h3>
+          <p>The exact solver also checks the minimum number of colors needed by trying color limits from 1 up to the number of vertices. The first successful limit is the optimal number of colors because all smaller limits failed.</p>
+        </details>
+
+        <details>
+          <summary>Preconditions and Edge Cases</summary>
+          <p><b>Input:</b> an undirected graph written as edges such as A-B, B-C, and C-A.</p>
+          <p><b>Precondition:</b> the graph is undirected, and every edge connects two valid vertices.</p>
+          <p><b>Valid 3-coloring:</b> every vertex has one of three colors, and no edge has the same color on both endpoints.</p>
+          <p><b>Edge cases shown:</b> triangle graph, odd cycle, K4 not 3-colorable graph, and a greedy ordering case where greedy uses more colors than optimal.</p>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const presets = {
+      triangle: `A-B\nB-C\nC-A`,
+      cycle: `A-B\nB-C\nC-D\nD-E\nE-A`,
+      k4: `A-B\nA-C\nA-D\nB-C\nB-D\nC-D`,
+      ordering: `A-B\nA-C\nB-D\nC-D\nD-E\nB-E\nC-F\nE-F`
+    };
+
+    let vertices = [];
+    let edges = [];
+    let positions = {};
+    let colors = {};
+    let steps = [];
+    let currentStep = 0;
+    let operations = 0;
+    let timer = null;
+
+    const colorMap = ["#ef4444", "#22c55e", "#3b82f6", "#a855f7", "#f97316", "#14b8a6"];
+
+    document.getElementById("preset").addEventListener("change", e => {
+      document.getElementById("customInput").value = presets[e.target.value];
+      updatePresetInfo(e.target.value);
+      resetAll();
+    });
+
+    function updatePresetInfo(value) {
+      const info = {
+        triangle: "Triangle is a simple 3-colorable graph. Since every vertex touches the other two, it needs exactly 3 colors.",
+        cycle: "Odd Cycle demonstrates that a cycle with an odd number of vertices cannot be colored with only 2 colors, so it needs 3 colors.",
+        k4: "K4 is not 3-colorable. Every vertex is connected to every other vertex, so four vertices require 4 different colors.",
+        ordering: "Greedy Ordering Example shows the weakness of greedy coloring: greedy may use 4 colors even though the optimal exact solution uses only 3."
+      };
+      document.getElementById("presetInfo").innerHTML = `<b>Preset Explanation:</b> ${info[value]}`;
+    }
+
+    function parseGraph() {
+      const input = document.getElementById("customInput").value.trim();
+      const vertexSet = new Set();
+      edges = [];
+
+      input.split("\n").forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        const parts = clean.split("-").map(x => x.trim());
+        if (parts.length === 2 && parts[0] && parts[1]) {
+          edges.push([parts[0], parts[1]]);
+          vertexSet.add(parts[0]);
+          vertexSet.add(parts[1]);
+        }
+      });
+
+      vertices = Array.from(vertexSet).sort();
+      colors = {};
+      vertices.forEach(v => colors[v] = null);
+      calculatePositions();
+    }
+
+    function calculatePositions() {
+      positions = {};
+      const cx = 360, cy = 215, r = Math.min(160, 45 + vertices.length * 18);
+      vertices.forEach((v, i) => {
+        const angle = (2 * Math.PI * i) / vertices.length - Math.PI / 2;
+        positions[v] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+      });
+    }
+
+    function neighborsOf(v) {
+      return edges.filter(e => e[0] === v || e[1] === v).map(e => e[0] === v ? e[1] : e[0]);
+    }
+
+    function canUseColor(v, color, colorState) {
+      return neighborsOf(v).every(n => colorState[n] !== color);
+    }
+
+    function buildSteps() {
+      parseGraph();
+      currentStep = 0;
+      operations = 0;
+      steps = [];
+      const alg = document.getElementById("algorithm").value;
+
+      if (alg === "greedy") buildGreedySteps();
+      else buildBacktrackingSteps();
+
+      updateStats();
+      drawGraph();
+      updatePseudocode();
+      runComparison();
+      drawGrowthChart();
+      document.getElementById("status").textContent = `Status: ${steps.length} steps built. Click Step or Play.`;
+      document.getElementById("explanation").textContent = "Ready to start.";
+    }
+
+    function buildGreedySteps() {
+      const tempColors = {};
+      vertices.forEach(v => tempColors[v] = null);
+
+      vertices.forEach(v => {
+        const used = new Set(neighborsOf(v).map(n => tempColors[n]).filter(c => c !== null));
+        let chosen = 0;
+        while (used.has(chosen)) chosen++;
+        steps.push({ type: "color", vertex: v, color: chosen, text: `Greedy checks vertex ${v}. Neighbor colors used: ${Array.from(used).map(c => c + 1).join(", ") || "none"}. Assign color ${chosen + 1}.` });
+        tempColors[v] = chosen;
+      });
+    }
+
+    function buildBacktrackingSteps() {
+      const tempColors = {};
+      vertices.forEach(v => tempColors[v] = null);
+
+      function solve(index) {
+        if (index === vertices.length) {
+          steps.push({ type: "done", text: "All vertices are colored with at most 3 colors. A valid 3-coloring exists." });
+          return true;
+        }
+
+        const v = vertices[index];
+        for (let c = 0; c < 3; c++) {
+          steps.push({ type: "try", vertex: v, color: c, text: `Try color ${c + 1} for vertex ${v}.` });
+          if (canUseColor(v, c, tempColors)) {
+            tempColors[v] = c;
+            steps.push({ type: "color", vertex: v, color: c, text: `Color ${c + 1} works for ${v}, so keep it and move forward.` });
+            if (solve(index + 1)) return true;
+            tempColors[v] = null;
+            steps.push({ type: "uncolor", vertex: v, text: `Backtrack: remove color from ${v}.` });
+          } else {
+            steps.push({ type: "reject", vertex: v, color: c, text: `Color ${c + 1} does not work for ${v} because a neighbor already has it.` });
+          }
+        }
+        return false;
+      }
+
+      const possible = solve(0);
+      if (!possible) steps.push({ type: "fail", text: "No valid coloring with 3 colors exists." });
+    }
+
+    function nextStep() {
+      if (currentStep >= steps.length) return;
+      const s = steps[currentStep];
+      operations++;
+
+      if (s.type === "color" || s.type === "try") colors[s.vertex] = s.color;
+      if (s.type === "uncolor" || s.type === "reject") colors[s.vertex] = null;
+
+      document.getElementById("explanation").textContent = s.text;
+      currentStep++;
+      updateStats();
+      drawGraph(s.vertex);
+      updatePseudocode();
+
+      if (currentStep >= steps.length) {
+        document.getElementById("status").textContent = "Status: Finished.";
+        pause();
+      }
+    }
+
+    function play() {
+      pause();
+      const speed = Number(document.getElementById("speed").value);
+      timer = setInterval(nextStep, speed);
+      document.getElementById("status").textContent = "Status: Playing.";
+    }
+
+    function pause() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    }
+
+    function resetAll() {
+      pause();
+      parseGraph();
+      steps = [];
+      currentStep = 0;
+      operations = 0;
+      drawGraph();
+      updateStats();
+      document.getElementById("status").textContent = "Status: Reset. Click Build Steps.";
+      document.getElementById("explanation").textContent = "No step selected yet.";
+    }
+
+    function drawGraph(activeVertex = null) {
+      const svg = document.getElementById("graphSvg");
+      svg.innerHTML = "";
+      svg.setAttribute("viewBox", "0 0 720 430");
+
+      edges.forEach(([a, b]) => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", positions[a].x);
+        line.setAttribute("y1", positions[a].y);
+        line.setAttribute("x2", positions[b].x);
+        line.setAttribute("y2", positions[b].y);
+        line.setAttribute("stroke", "#64748b");
+        line.setAttribute("stroke-width", "3");
+        svg.appendChild(line);
+      });
+
+      vertices.forEach(v => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", positions[v].x);
+        circle.setAttribute("cy", positions[v].y);
+        circle.setAttribute("r", activeVertex === v ? 30 : 25);
+        circle.setAttribute("fill", colors[v] === null ? "#1f2937" : colorMap[colors[v] % colorMap.length]);
+        circle.setAttribute("stroke", activeVertex === v ? "#fbbf24" : "#e5e7eb");
+        circle.setAttribute("stroke-width", activeVertex === v ? "5" : "2");
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", positions[v].x);
+        text.setAttribute("y", positions[v].y + 5);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("fill", "white");
+        text.setAttribute("font-size", "16");
+        text.setAttribute("font-weight", "bold");
+        text.textContent = v;
+
+        g.appendChild(circle);
+        g.appendChild(text);
+        svg.appendChild(g);
+      });
+    }
+
+    function updateStats() {
+      document.getElementById("stepCounter").textContent = currentStep;
+      document.getElementById("operationCounter").textContent = operations;
+    }
+
+    function updatePseudocode() {
+      const alg = document.getElementById("algorithm").value;
+      if (alg === "greedy") {
+        document.getElementById("pseudocode").textContent = `GreedyColoring(G)
+    for each vertex v in V do
+        usedColors ← colors of neighbors of v
+        c ← smallest color not in usedColors
+        assign color c to v
+    end for
+    return coloring`;
+      } else {
+        document.getElementById("pseudocode").textContent = `BacktrackingColor(v)
+    if all vertices colored then
+        return TRUE
+
+    for color c in {1,2,3} do
+        if Safe(v, c) then
+            assign color c to v
+            if BacktrackingColor(next vertex) then
+                return TRUE
+            remove color from v
+
+    return FALSE`;
+      }
+    }
+
+    function greedySolve() {
+      const temp = {};
+      vertices.forEach(v => temp[v] = null);
+      vertices.forEach(v => {
+        const used = new Set(neighborsOf(v).map(n => temp[n]).filter(c => c !== null));
+        let c = 0;
+        while (used.has(c)) c++;
+        temp[v] = c;
+      });
+      return Math.max(...Object.values(temp)) + 1;
+    }
+
+    function exactSolve() {
+      for (let limit = 1; limit <= vertices.length; limit++) {
+        const temp = {};
+        vertices.forEach(v => temp[v] = null);
+        if (exactWithLimit(0, limit, temp)) return limit;
+      }
+      return vertices.length;
+    }
+
+    function exactWithLimit(index, limit, temp) {
+      if (index === vertices.length) return true;
+      const v = vertices[index];
+      for (let c = 0; c < limit; c++) {
+        if (canUseColor(v, c, temp)) {
+          temp[v] = c;
+          if (exactWithLimit(index + 1, limit, temp)) return true;
+          temp[v] = null;
+        }
+      }
+      return false;
+    }
+
+    function runComparison() {
+      const g = greedySolve();
+      const o = exactSolve();
+      document.getElementById("greedyColors").textContent = g;
+      document.getElementById("optimalColors").textContent = o;
+      document.getElementById("greedyResult").textContent = `Greedy used ${g} color(s). It is fast, but depends on vertex order.`;
+      document.getElementById("exactResult").textContent = o <= 3 ? `Optimal uses ${o} color(s), so this graph is 3-colorable.` : `Optimal uses ${o} color(s), so this graph is not 3-colorable.`;
+    }
+
+    function drawGrowthChart() {
+      const canvas = document.getElementById("growthChart");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(45, 20);
+      ctx.lineTo(45, 205);
+      ctx.lineTo(470, 205);
+      ctx.stroke();
+
+      ctx.fillStyle = "#e5e7eb";
+      ctx.font = "13px Arial";
+      ctx.fillText("Growth comparison", 170, 18);
+      ctx.fillText("n", 460, 225);
+      ctx.fillText("ops", 8, 30);
+
+      function plot(values, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        values.forEach((y, i) => {
+          const x = 45 + i * 55;
+          const yy = 205 - Math.min(y, 180);
+          if (i === 0) ctx.moveTo(x, yy);
+          else ctx.lineTo(x, yy);
+        });
+        ctx.stroke();
+      }
+
+      const greedy = [10, 20, 30, 40, 50, 60, 70, 80];
+      const brute = [3, 9, 27, 81, 180, 180, 180, 180];
+      plot(greedy, "#38bdf8");
+      plot(brute, "#ef4444");
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("Greedy approx. O(V+E)", 65, 55);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillText("Brute force approx. O(3^V)", 65, 78);
+    }
+
+    parseGraph();
+    updatePresetInfo(document.getElementById("preset").value);
+    drawGraph();
+    drawGrowthChart();
+  </script>
+</body>
+</html>
